@@ -1,0 +1,291 @@
+<?php
+/**
+ * Plugin Name:       Antenna Calculator Suite
+ * Plugin URI:        https://mm0zif.radio
+ * Description:       Tabbed antenna build calculators in one shortcode: dipole / inverted-V, quarter-wave vertical / ground plane, end-fed half-wave, full-wave loop, off-centre fed dipole, J-pole and collinear. Band presets, frequency input, metres and feet/inches output.
+ * Version:           1.2.2
+ * Requires at least: 5.8
+ * Requires PHP:      7.4
+ * Author:            Marcus Hazel-McGown - MM0ZIF - https://mm0zif.radio
+ * License:           GPL-2.0-or-later
+ * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain:       antenna-calculator-suite
+ *
+ * @package AntennaCalculatorSuite
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+define( 'ACS_VERSION', '1.2.2' );
+define( 'ACS_URL', plugin_dir_url( __FILE__ ) );
+
+/**
+ * Antenna definitions: key => label, blurb and output rows.
+ * The maths lives in assets/antenna-suite.js; keys must match there.
+ *
+ * @return array
+ */
+function acs_antennas() {
+	return array(
+		'dipole'   => array(
+			'label' => 'Dipole / Inverted-V',
+			'blurb' => 'Centre-fed half-wave dipole. The same wire length works as an inverted-V; keep the included angle above about 90 degrees and expect the feedpoint impedance to drop towards 50 ohms as the legs droop.',
+		),
+		'vertical' => array(
+			'label' => 'Quarter-Wave Vertical',
+			'blurb' => 'Ground-plane vertical. Use at least three or four radials; drooping them about 45 degrees brings the feedpoint close to 50 ohms.',
+		),
+		'efhw'     => array(
+			'label' => 'End-Fed Half-Wave',
+			'blurb' => 'Half-wave wire fed at the end through a 49:1 unun. A short counterpoise of about 0.05 wavelengths, or the coax outer, completes the circuit. Works on harmonics of the fundamental.',
+		),
+		'loop'     => array(
+			'label' => 'Full-Wave Loop',
+			'blurb' => 'Closed loop of about one wavelength perimeter. Feed at a corner or the middle of a side; expect roughly 100-120 ohms, so a 4:1 balun or a quarter-wave matching section of 75 ohm coax helps.',
+		),
+		'ocfd'     => array(
+			'label' => 'Off-Centre Fed Dipole',
+			'blurb' => 'Half-wave wire fed at the one-third point through a 4:1 balun. The classic multiband wire: an 80 m version also works on 40, 20 and 10 m without a tuner on most bands.',
+		),
+		'jpole'    => array(
+			'label' => 'J-Pole',
+			'blurb' => 'Half-wave radiator (C) on a quarter-wave matching stub (B), total height A. Feedpoint tap D is measured up from the shorted base of the stub; E is the spacing between the two parallel elements. Tap and spacing are starting points — slide the tap for lowest SWR. Velocity factor suits copper pipe; adjust for your materials.',
+			'vf'    => 0.955,
+		),
+		'collinear' => array(
+			'label' => 'Collinear (2 x 5/8)',
+			'blurb' => 'Two 5/8-wave sections stacked and fed in phase through a phasing coil or stub between them, for roughly 3 dB over a dipole with a flattened vertical pattern. Practical on 10 m and up — below that the overall length gets unwieldy. Section lengths only; the phasing network design is beyond a length calculator.',
+			'vf'    => 0.95,
+		),
+	);
+}
+
+/**
+ * Band presets: label => frequency MHz.
+ *
+ * @return array
+ */
+function acs_bands() {
+	return array(
+		'160 m' => 1.85,
+		'80 m'  => 3.60,
+		'60 m'  => 5.35,
+		'40 m'  => 7.10,
+		'30 m'  => 10.125,
+		'20 m'  => 14.20,
+		'17 m'  => 18.10,
+		'15 m'  => 21.20,
+		'12 m'  => 24.94,
+		'10 m'  => 28.50,
+		'6 m'   => 50.20,
+		'2 m'   => 145.50,
+		'70 cm' => 433.50,
+	);
+}
+
+/**
+ * Labelled SVG diagram per antenna. Dimension texts carry data-acs-dim
+ * indexes matching the calculator result rows; the JS fills in live values.
+ *
+ * @param string $key Antenna key.
+ * @return string SVG markup, or empty string.
+ */
+function acs_diagram( $key ) {
+	$stroke = 'stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"';
+	$thin   = 'stroke="currentColor" stroke-width="1" fill="none" opacity="0.55"';
+	$text   = 'fill="currentColor" font-size="12" text-anchor="middle"';
+
+	switch ( $key ) {
+		case 'dipole':
+			return '<svg viewBox="0 0 420 130" role="img" aria-label="Dipole diagram">'
+				. '<line x1="30" y1="55" x2="200" y2="55" ' . $stroke . '/>'
+				. '<line x1="220" y1="55" x2="390" y2="55" ' . $stroke . '/>'
+				. '<line x1="210" y1="55" x2="210" y2="95" ' . $thin . '/>'
+				. '<rect x="196" y="48" width="28" height="14" ' . $thin . '/>'
+				. '<text x="210" y="80" ' . $text . '>feed</text>'
+				. '<text x="115" y="40" ' . $text . ' data-acs-dim="1"></text>'
+				. '<text x="305" y="40" ' . $text . ' data-acs-dim="1"></text>'
+				. '<line x1="30" y1="112" x2="390" y2="112" ' . $thin . '/>'
+				. '<text x="210" y="127" ' . $text . ' data-acs-dim="0"></text>'
+				. '</svg>';
+		case 'vertical':
+			return '<svg viewBox="0 0 420 190" role="img" aria-label="Ground plane vertical diagram">'
+				. '<line x1="210" y1="15" x2="210" y2="110" ' . $stroke . '/>'
+				. '<line x1="210" y1="110" x2="110" y2="160" ' . $stroke . '/>'
+				. '<line x1="210" y1="110" x2="310" y2="160" ' . $stroke . '/>'
+				. '<line x1="210" y1="110" x2="210" y2="170" ' . $thin . '/>'
+				. '<circle cx="210" cy="110" r="5" fill="currentColor"/>'
+				. '<text x="248" y="114" ' . $text . '>feed</text>'
+				. '<text x="262" y="65" ' . $text . ' data-acs-dim="0"></text>'
+				. '<text x="130" y="185" ' . $text . ' data-acs-dim="1"></text>'
+				. '<text x="295" y="185" ' . $text . ' data-acs-dim="1"></text>'
+				. '</svg>';
+		case 'efhw':
+			return '<svg viewBox="0 0 420 140" role="img" aria-label="End-fed half-wave diagram">'
+				. '<rect x="25" y="45" width="52" height="34" ' . $thin . '/>'
+				. '<text x="51" y="66" ' . $text . '>49:1</text>'
+				. '<line x1="77" y1="55" x2="395" y2="55" ' . $stroke . '/>'
+				. '<line x1="51" y1="79" x2="51" y2="105" ' . $stroke . '/>'
+				. '<line x1="51" y1="105" x2="140" y2="105" ' . $stroke . '/>'
+				. '<text x="236" y="40" ' . $text . ' data-acs-dim="0"></text>'
+				. '<text x="150" y="125" ' . $text . ' data-acs-dim="1"></text>'
+				. '</svg>';
+		case 'loop':
+			return '<svg viewBox="0 0 420 200" role="img" aria-label="Full-wave loop diagram">'
+				. '<rect x="130" y="25" width="160" height="140" ' . $stroke . '/>'
+				. '<circle cx="210" cy="165" r="5" fill="currentColor"/>'
+				. '<text x="210" y="190" ' . $text . '>feed</text>'
+				. '<text x="210" y="15" ' . $text . ' data-acs-dim="1"></text>'
+				. '<text x="345" y="98" ' . $text . ' data-acs-dim="0"></text>'
+				. '</svg>';
+		case 'ocfd':
+			return '<svg viewBox="0 0 420 140" role="img" aria-label="Off-centre fed dipole diagram">'
+				. '<line x1="25" y1="55" x2="145" y2="55" ' . $stroke . '/>'
+				. '<line x1="175" y1="55" x2="395" y2="55" ' . $stroke . '/>'
+				. '<rect x="146" y="42" width="28" height="26" ' . $thin . '/>'
+				. '<text x="160" y="90" ' . $text . '>4:1</text>'
+				. '<text x="85" y="40" ' . $text . ' data-acs-dim="2"></text>'
+				. '<text x="285" y="40" ' . $text . ' data-acs-dim="1"></text>'
+				. '<line x1="25" y1="112" x2="395" y2="112" ' . $thin . '/>'
+				. '<text x="210" y="130" ' . $text . ' data-acs-dim="0"></text>'
+				. '</svg>';
+		case 'jpole':
+			return '<svg viewBox="0 0 420 230" role="img" aria-label="J-pole diagram">'
+				. '<line x1="185" y1="15" x2="185" y2="200" ' . $stroke . '/>'
+				. '<line x1="235" y1="105" x2="235" y2="200" ' . $stroke . '/>'
+				. '<line x1="185" y1="200" x2="235" y2="200" ' . $stroke . '/>'
+				. '<circle cx="185" cy="178" r="4" fill="currentColor"/>'
+				. '<circle cx="235" cy="178" r="4" fill="currentColor"/>'
+				. '<text x="128" y="55" ' . $text . '>C</text>'
+				. '<text x="128" y="72" ' . $text . ' data-acs-dim="2"></text>'
+				. '<text x="292" y="148" ' . $text . '>B</text>'
+				. '<text x="292" y="165" ' . $text . ' data-acs-dim="1"></text>'
+				. '<text x="62" y="105" ' . $text . '>A</text>'
+				. '<text x="62" y="122" ' . $text . ' data-acs-dim="0"></text>'
+				. '<text x="330" y="175" ' . $text . '>D</text>'
+				. '<text x="330" y="192" ' . $text . ' data-acs-dim="3"></text>'
+				. '<text x="210" y="222" ' . $text . '>E</text>'
+				. '<text x="262" y="222" ' . $text . ' data-acs-dim="4"></text>'
+				. '</svg>';
+		case 'collinear':
+			return '<svg viewBox="0 0 420 230" role="img" aria-label="Collinear diagram">'
+				. '<line x1="210" y1="12" x2="210" y2="88" ' . $stroke . '/>'
+				. '<polyline points="210,88 196,98 224,108 196,118 224,128 210,138" ' . $thin . '/>'
+				. '<line x1="210" y1="138" x2="210" y2="214" ' . $stroke . '/>'
+				. '<text x="285" y="55" ' . $text . ' data-acs-dim="0"></text>'
+				. '<text x="262" y="117" ' . $text . '>phasing</text>'
+				. '<text x="285" y="180" ' . $text . ' data-acs-dim="0"></text>'
+				. '</svg>';
+	}
+	return '';
+}
+
+/**
+ * Register assets (enqueued only when the shortcode renders).
+ */
+function acs_register_assets() {
+	wp_register_style( 'antenna-calculator-suite', ACS_URL . 'assets/antenna-suite.css', array(), ACS_VERSION );
+	wp_register_script( 'antenna-calculator-suite', ACS_URL . 'assets/antenna-suite.js', array(), ACS_VERSION, true );
+}
+add_action( 'wp_enqueue_scripts', 'acs_register_assets' );
+
+/**
+ * Shortcode: [antenna_calculator]
+ *
+ * Attributes:
+ *  - tabs:    comma-separated subset/order of dipole,vertical,efhw,loop,ocfd,jpole,collinear
+ *  - default: tab shown first (default dipole)
+ *  - band:    preset band label selected initially (default 20 m)
+ *
+ * @param array $atts Attributes.
+ * @return string HTML.
+ */
+function acs_render_shortcode( $atts ) {
+	$atts = shortcode_atts(
+		array(
+			'tabs'    => '',
+			'default' => 'dipole',
+			'band'    => '20 m',
+		),
+		is_array( $atts ) ? $atts : array(),
+		'antenna_calculator'
+	);
+
+	$all  = acs_antennas();
+	$keys = array_keys( $all );
+	if ( '' !== trim( (string) $atts['tabs'] ) ) {
+		$wanted = array_map( 'trim', explode( ',', strtolower( (string) $atts['tabs'] ) ) );
+		$keys   = array_values( array_intersect( $wanted, $keys ) );
+		if ( empty( $keys ) ) {
+			$keys = array_keys( $all );
+		}
+	}
+	$default = in_array( $atts['default'], $keys, true ) ? $atts['default'] : $keys[0];
+	$bands   = acs_bands();
+	$band    = isset( $bands[ $atts['band'] ] ) ? $atts['band'] : '20 m';
+	$uid     = wp_unique_id( 'acs-' );
+
+	wp_enqueue_style( 'antenna-calculator-suite' );
+	wp_enqueue_script( 'antenna-calculator-suite' );
+
+	ob_start();
+	?>
+	<div class="acs-suite" id="<?php echo esc_attr( $uid ); ?>">
+		<div class="acs-tabs" role="tablist" aria-label="Antenna calculators">
+			<?php foreach ( $keys as $key ) : ?>
+				<button type="button" role="tab"
+					id="<?php echo esc_attr( $uid . '-tab-' . $key ); ?>"
+					aria-controls="<?php echo esc_attr( $uid . '-panel-' . $key ); ?>"
+					aria-selected="<?php echo $key === $default ? 'true' : 'false'; ?>"
+					class="acs-tab<?php echo $key === $default ? ' acs-tab-active' : ''; ?>"
+					data-acs-tab="<?php echo esc_attr( $key ); ?>">
+					<?php echo esc_html( $all[ $key ]['label'] ); ?>
+				</button>
+			<?php endforeach; ?>
+		</div>
+
+		<?php foreach ( $keys as $key ) : ?>
+			<section role="tabpanel"
+				id="<?php echo esc_attr( $uid . '-panel-' . $key ); ?>"
+				aria-labelledby="<?php echo esc_attr( $uid . '-tab-' . $key ); ?>"
+				class="acs-panel"
+				data-acs-panel="<?php echo esc_attr( $key ); ?>"
+				<?php echo $key === $default ? '' : 'hidden'; ?>>
+				<p class="acs-blurb"><?php echo esc_html( $all[ $key ]['blurb'] ); ?></p>
+				<div class="acs-diagram"><?php echo acs_diagram( $key ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG markup. ?></div>
+				<div class="acs-controls">
+					<label>
+						Band
+						<select data-acs-band>
+							<?php foreach ( $bands as $label => $freq ) : ?>
+								<option value="<?php echo esc_attr( (string) $freq ); ?>"<?php selected( $label, $band ); ?>>
+									<?php echo esc_html( $label ); ?>
+								</option>
+							<?php endforeach; ?>
+							<option value="custom">Custom</option>
+						</select>
+					</label>
+					<label>
+						Frequency (MHz)
+						<input type="number" data-acs-freq min="0.1" max="2000" step="0.001"
+							value="<?php echo esc_attr( (string) $bands[ $band ] ); ?>" />
+					</label>
+					<?php if ( isset( $all[ $key ]['vf'] ) ) : ?>
+						<label>
+							Velocity factor
+							<input type="number" data-acs-vf min="0.5" max="1" step="0.005"
+								value="<?php echo esc_attr( (string) $all[ $key ]['vf'] ); ?>" />
+						</label>
+					<?php endif; ?>
+				</div>
+				<div class="acs-results" data-acs-results aria-live="polite"></div>
+				<p class="acs-note">Practical wire lengths for typical insulated or bare wire. Cut a little long and trim to resonance in place — height, nearby objects and wire type all shift the final length.</p>
+			</section>
+		<?php endforeach; ?>
+	</div>
+	<?php
+	return ob_get_clean();
+}
+add_shortcode( 'antenna_calculator', 'acs_render_shortcode' );

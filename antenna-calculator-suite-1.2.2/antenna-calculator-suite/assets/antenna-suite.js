@@ -1,0 +1,163 @@
+(function () {
+	'use strict';
+
+	// Practical constants (metres, f in MHz), matching common wire-antenna
+	// practice: half-wave 143/f, quarter-wave 71.5/f, full-wave loop
+	// perimeter 306.3/f (1005/f feet).
+	var CALCS = {
+		dipole: function (f) {
+			return [
+				['Total wire length', 143 / f],
+				['Each leg', 71.5 / f]
+			];
+		},
+		vertical: function (f) {
+			return [
+				['Radiator (quarter-wave)', 71.5 / f],
+				['Each radial (quarter-wave)', 71.5 / f]
+			];
+		},
+		efhw: function (f) {
+			return [
+				['Wire length (half-wave)', 143 / f],
+				['Counterpoise (0.05 wavelength)', 15 / f]
+			];
+		},
+		loop: function (f) {
+			var perimeter = 306.3 / f;
+			return [
+				['Perimeter', perimeter],
+				['Each side, square loop', perimeter / 4],
+				['Each side, delta loop', perimeter / 3]
+			];
+		},
+		ocfd: function (f) {
+			var total = 143 / f;
+			return [
+				['Total wire length', total],
+				['Long leg (2/3)', total * 2 / 3],
+				['Short leg (1/3)', total / 3]
+			];
+		},
+		// J-pole dimensions in metres; A = 3/4 wave total, B = 1/4 wave
+		// stub, C = 1/2 wave radiator, D = feedpoint tap height above the
+		// stub base (~0.024 wavelength), E = element spacing (~0.022
+		// wavelength). At 145.5 MHz, VF 0.955: A 1475.8, B 491.9,
+		// C 983.9, D 49.2, E 45.3 mm.
+		jpole: function (f, vf) {
+			var lambda = 299.8 / f;
+			return [
+				['A — total height (3/4 wave)', lambda * 0.75 * vf],
+				['B — matching stub (1/4 wave)', lambda * 0.25 * vf],
+				['C — radiator (1/2 wave)', lambda * 0.5 * vf],
+				['D — feedpoint tap from stub base', lambda * 0.0239],
+				['E — element spacing', lambda * 0.022]
+			];
+		},
+		collinear: function (f, vf) {
+			var section = (299.8 / f) * 0.625 * vf;
+			return [
+				['Each 5/8-wave section', section],
+				['Overall length (2 sections, excl. phasing network)', section * 2]
+			];
+		}
+	};
+
+	function fmtMetres(m) {
+		return m >= 1 ? m.toFixed(2) + ' m' : (m * 100).toFixed(1) + ' cm';
+	}
+
+	function fmtFeetInches(m) {
+		var totalInches = m / 0.0254;
+		var feet = Math.floor(totalInches / 12);
+		var inches = totalInches - feet * 12;
+		if (inches >= 11.95) {
+			feet += 1;
+			inches = 0;
+		}
+		return feet + ' ft ' + inches.toFixed(1) + ' in';
+	}
+
+	function render(panel) {
+		var key = panel.getAttribute('data-acs-panel');
+		var freqInput = panel.querySelector('[data-acs-freq]');
+		var vfInput = panel.querySelector('[data-acs-vf]');
+		var results = panel.querySelector('[data-acs-results]');
+		var f = parseFloat(freqInput.value);
+		var vf = vfInput ? parseFloat(vfInput.value) : 1;
+
+		if (!CALCS[key] || !isFinite(f) || f <= 0 || !isFinite(vf) || vf <= 0) {
+			results.innerHTML = '<p class="acs-error">Enter a frequency in MHz.</p>';
+			return;
+		}
+
+		var rowsData = CALCS[key](f, vf);
+
+		// Fill any diagram dimension labels with live values.
+		panel.querySelectorAll('[data-acs-dim]').forEach(function (el) {
+			var idx = parseInt(el.getAttribute('data-acs-dim'), 10);
+			el.textContent = rowsData[idx] ? fmtMetres(rowsData[idx][1]) : '';
+		});
+
+		var rows = rowsData.map(function (row) {
+			return '<tr><td>' + row[0] + '</td><td>' + fmtMetres(row[1]) +
+				'</td><td>' + fmtFeetInches(row[1]) + '</td></tr>';
+		}).join('');
+
+		results.innerHTML = '<table class="acs-table"><thead><tr>' +
+			'<th>Element</th><th>Metres</th><th>Feet / inches</th>' +
+			'</tr></thead><tbody>' + rows + '</tbody></table>';
+	}
+
+	function initSuite(suite) {
+		var tabs = suite.querySelectorAll('[data-acs-tab]');
+		var panels = suite.querySelectorAll('[data-acs-panel]');
+
+		tabs.forEach(function (tab) {
+			tab.addEventListener('click', function () {
+				var key = tab.getAttribute('data-acs-tab');
+				tabs.forEach(function (t) {
+					var active = t === tab;
+					t.classList.toggle('acs-tab-active', active);
+					t.setAttribute('aria-selected', active ? 'true' : 'false');
+				});
+				panels.forEach(function (panel) {
+					panel.hidden = panel.getAttribute('data-acs-panel') !== key;
+				});
+			});
+		});
+
+		panels.forEach(function (panel) {
+			var band = panel.querySelector('[data-acs-band]');
+			var freq = panel.querySelector('[data-acs-freq]');
+
+			band.addEventListener('change', function () {
+				if (band.value !== 'custom') {
+					freq.value = band.value;
+				}
+				render(panel);
+			});
+			freq.addEventListener('input', function () {
+				// Keep the band selector honest when typing a custom frequency.
+				var match = Array.prototype.some.call(band.options, function (opt) {
+					return opt.value !== 'custom' && parseFloat(opt.value) === parseFloat(freq.value);
+				});
+				if (!match) {
+					band.value = 'custom';
+				}
+				render(panel);
+			});
+
+			var vf = panel.querySelector('[data-acs-vf]');
+			if (vf) {
+				vf.addEventListener('input', function () {
+					render(panel);
+				});
+			}
+
+			render(panel);
+		});
+	}
+
+	document.querySelectorAll('.acs-suite').forEach(initSuite);
+})();

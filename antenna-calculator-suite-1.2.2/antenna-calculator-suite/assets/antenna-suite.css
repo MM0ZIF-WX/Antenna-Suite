@@ -1,0 +1,112 @@
+.acs-suite {
+	border: 1px solid rgba(128, 128, 128, 0.35);
+	border-radius: 12px;
+	padding: 1rem 1.25rem;
+	margin: 1rem 0;
+}
+
+.acs-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin-bottom: 1rem;
+}
+
+.acs-tab {
+	border: 1px solid rgba(128, 128, 128, 0.4);
+	background: transparent;
+	color: inherit;
+	border-radius: 999px;
+	padding: 0.35rem 0.85rem;
+	cursor: pointer;
+	font: inherit;
+	font-size: 0.92rem;
+}
+
+.acs-tab:hover {
+	border-color: currentColor;
+}
+
+.acs-tab-active {
+	background: rgba(59, 130, 246, 0.18);
+	border-color: rgba(59, 130, 246, 0.6);
+	font-weight: 600;
+}
+
+.acs-blurb {
+	margin: 0 0 0.85rem;
+	opacity: 0.9;
+}
+
+.acs-controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+	margin-bottom: 0.85rem;
+}
+
+.acs-controls label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	font-size: 0.88rem;
+	font-weight: 600;
+}
+
+.acs-controls select,
+.acs-controls input {
+	font: inherit;
+	padding: 0.35rem 0.5rem;
+}
+
+.acs-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+
+.acs-table th,
+.acs-table td {
+	white-space: nowrap;
+	padding: 0.35rem 0.5rem;
+	text-align: left;
+	border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+.acs-table th {
+	font-size: 0.8rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	opacity: 0.7;
+}
+
+.acs-note {
+	margin: 0.75rem 0 0;
+	font-size: 0.85rem;
+	opacity: 0.75;
+}
+
+.acs-error {
+	color: #b91c1c;
+}
+
+.acs-results {
+	overflow-x: auto;
+}
+
+.acs-table td:first-child,
+.acs-table th:first-child {
+	white-space: normal;
+	min-width: 8rem;
+}
+
+.acs-diagram {
+	text-align: center;
+	margin: 0 0 0.85rem;
+}
+
+.acs-diagram svg {
+	width: 100%;
+	max-width: 420px;
+	height: auto;
+}
