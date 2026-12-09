@@ -1,12 +1,12 @@
 <?php
 /**
  * Plugin Name:       Antenna Calculator Suite
- * Plugin URI:        https://mm0zif.radio
+ * Plugin URI:        https://github.com/MM0ZIF-WX/Antenna-Suite
  * Description:       Tabbed antenna build calculators in one shortcode: dipole / inverted-V, quarter-wave vertical / ground plane, end-fed half-wave, full-wave loop, off-centre fed dipole, J-pole and collinear. Band presets, frequency input, metres and feet/inches output.
  * Version:           1.2.2
  * Requires at least: 5.8
  * Requires PHP:      7.4
- * Author:            Marcus Hazel-McGown - MM0ZIF - https://mm0zif.radio
+ * Author:            Marcus Hazel-McGown - MM0ZIF - https://github.com/MM0ZIF-WX/Antenna-Suite
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       antenna-calculator-suite
@@ -20,6 +20,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 define( 'ACS_VERSION', '1.2.2' );
 define( 'ACS_URL', plugin_dir_url( __FILE__ ) );
+
+// Automatic version updates from published GitHub releases for MM0ZIF-WX/Antenna-Suite.
+require_once __DIR__ . '/includes/class-acs-github-updater.php';
+ACS_GitHub_Updater::init( __FILE__, ACS_VERSION, 'MM0ZIF-WX/Antenna-Suite' );
 
 /**
  * Antenna definitions: key => label, blurb and output rows.

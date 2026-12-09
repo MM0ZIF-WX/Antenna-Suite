@@ -1,5 +1,5 @@
 === Antenna Calculator Suite ===
-Author: Marcus Hazel-McGown - MM0ZIF - https://mm0zif.radio
+Author: Marcus Hazel-McGown - MM0ZIF - https://github.com/MM0ZIF-WX/Antenna-Suite
 Tags: amateur radio, antenna, calculator, dipole, vertical, loop
 Requires at least: 5.8
 Tested up to: 7.2
@@ -34,7 +34,17 @@ Attributes:
 2. Activate it.
 3. Add `[antenna_calculator]` to any page.
 
+== Automatic updates ==
+
+The plugin checks the GitHub repository at https://github.com/MM0ZIF-WX/Antenna-Suite for published Releases, with versioned Git tags as a fallback. Versioned tags such as `v1.2.3` or `1.2.3` are supported; the plugin header in a release must report the matching version. WordPress offers an update when the released version is newer than the installed version.
+
+A WordPress-ready zip release asset named `antenna-calculator-suite-1.2.3.zip` (or `antenna-calculator-suite.zip`) is preferred; attach one when available. The release source archive can also be scanned for `antenna-calculator-suite.php`, whether at the package root or inside `antenna-calculator-suite/`. Results are cached briefly; WordPress's **Check again** action forces a fresh check.
+
 == Changelog ==
+
+= Unreleased =
+* Added automatic version checks against published GitHub Releases for `MM0ZIF-WX/Antenna-Suite`, with versioned-tag fallback, release-asset selection, source-package normalization, and cached checks.
+* Changed the project URL to the GitHub repository.
 
 = 1.0.0 =
 * Initial release: five tabbed calculators (dipole/inverted-V, quarter-wave vertical, EFHW, full-wave loop, off-centre fed dipole), band presets, live results in metres and feet/inches.
