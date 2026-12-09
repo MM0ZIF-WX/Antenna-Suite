@@ -4,7 +4,7 @@ Tags: amateur radio, antenna, calculator, dipole, vertical, loop
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.2
+Stable tag: 1.3.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,10 +40,16 @@ The plugin checks the GitHub repository at https://github.com/MM0ZIF-WX/Antenna-
 
 A WordPress-ready zip release asset named `antenna-calculator-suite-1.2.3.zip` (or `antenna-calculator-suite.zip`) is preferred; attach one when available. The release source archive can also be scanned for `antenna-calculator-suite.php`, whether at the package root or inside `antenna-calculator-suite/`. Results are cached briefly; WordPress's **Check again** action forces a fresh check.
 
+Public repositories need no credentials. For a **private repository**, define a read-only GitHub token in `wp-config.php`, never in this repository or in shortcode:
+
+`define( 'ACS_GITHUB_TOKEN', 'your-read-only-token' );`
+
+A fine-grained token needs **Contents: read** and **Metadata: read** for this repository. A classic `repo` token also works but grants broader access; prefer a fine-grained read-only token. The token is sent only to GitHub API checks and downloads belonging to `MM0ZIF-WX/Antenna-Suite`. Alternatively, return a token through the `acs_github_updater_token` filter. The WordPress server must also be allowed to make outbound HTTPS requests.
+
 == Changelog ==
 
-= Unreleased =
-* Added automatic version checks against published GitHub Releases for `MM0ZIF-WX/Antenna-Suite`, with versioned-tag fallback, release-asset selection, source-package normalization, and cached checks.
+= 1.3.0 =
+* Added automatic version checks against published GitHub Releases for `MM0ZIF-WX/Antenna-Suite`, with versioned-tag fallback, release-asset selection, source-package normalization, cached checks, private-repository tokens, and authenticated GitHub downloads.
 * Changed the project URL to the GitHub repository.
 
 = 1.0.0 =

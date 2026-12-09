@@ -3,7 +3,7 @@
  * Plugin Name:       Antenna Calculator Suite
  * Plugin URI:        https://github.com/MM0ZIF-WX/Antenna-Suite
  * Description:       Tabbed antenna build calculators in one shortcode: dipole / inverted-V, quarter-wave vertical / ground plane, end-fed half-wave, full-wave loop, off-centre fed dipole, J-pole and collinear. Band presets, frequency input, metres and feet/inches output.
- * Version:           1.2.2
+ * Version:           1.3.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Marcus Hazel-McGown - MM0ZIF - https://github.com/MM0ZIF-WX/Antenna-Suite
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ACS_VERSION', '1.2.2' );
+define( 'ACS_VERSION', '1.3.0' );
 define( 'ACS_URL', plugin_dir_url( __FILE__ ) );
 
 // Automatic version updates from published GitHub releases for MM0ZIF-WX/Antenna-Suite.

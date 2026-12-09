@@ -141,6 +141,7 @@ if ( ! class_exists( 'ACS_GitHub_Updater' ) ) {
 			add_filter( 'pre_set_site_transient_update_plugins', array( $this, 'inject_update' ) );
 			add_filter( 'plugins_api', array( $this, 'plugin_information' ), 20, 3 );
 			add_filter( 'upgrader_source_selection', array( $this, 'normalize_source' ), 10, 4 );
+			add_filter( 'http_request_args', array( $this, 'authorize_github_download' ), 10, 2 );
 		}
 
 		/**
@@ -279,10 +280,99 @@ if ( ! class_exists( 'ACS_GitHub_Updater' ) ) {
 		}
 
 		/**
+		 * Add GitHub authentication to package downloads for this repository.
+		 *
+		 * @param array  $args Request arguments.
+		 * @param string $url  Request URL.
+		 * @return array
+		 */
+		public function authorize_github_download( $args, $url ) {
+			if ( ! is_array( $args ) || ! is_string( $url ) ) {
+				return $args;
+			}
+
+			$token = $this->get_github_token();
+			if ( '' === $token || ! $this->is_repository_download_url( $url ) ) {
+				return $args;
+			}
+
+			if ( ! isset( $args['headers'] ) || ! is_array( $args['headers'] ) ) {
+				$args['headers'] = array();
+			}
+			$args['headers']['Authorization'] = 'Bearer ' . $token;
+
+			if ( ! isset( $args['headers']['User-Agent'] ) ) {
+				$args['headers']['User-Agent'] = 'AntennaCalculatorSuite/' . $this->version;
+			}
+			if ( $this->is_release_asset_url( $url ) ) {
+				$args['headers']['Accept'] = 'application/octet-stream';
+			}
+
+			return $args;
+		}
+
+		/**
 		 * Clear cached GitHub data.
 		 */
 		public function clear_cache() {
 			delete_transient( $this->cache_key );
+		}
+
+		/**
+		 * Optional read-only GitHub token for private repositories.
+		 *
+		 * Define ACS_GITHUB_TOKEN in wp-config.php or return a token through
+		 * the acs_github_updater_token filter. Never commit the token.
+		 *
+		 * @return string
+		 */
+		private function get_github_token() {
+			$token = '';
+			if ( defined( 'ACS_GITHUB_TOKEN' ) ) {
+				$token = constant( 'ACS_GITHUB_TOKEN' );
+			}
+			if ( function_exists( 'apply_filters' ) ) {
+				$token = apply_filters( 'acs_github_updater_token', $token );
+			}
+			return trim( (string) $token );
+		}
+
+		/**
+		 * Whether a URL is a downloadable archive/asset for this repository.
+		 *
+		 * @param string $url URL to check.
+		 * @return bool
+		 */
+		private function is_repository_download_url( $url ) {
+			$url      = strtolower( trim( $url ) );
+			$repo_url = strtolower( rtrim( $this->repository_url, '/' ) );
+			$api_repo = 'https://api.github.com/repos/' . strtolower( $this->repository );
+
+			$prefixes = array(
+				$repo_url . '/releases/download/',
+				$repo_url . '/archive/',
+				$api_repo . '/zipball/',
+				$api_repo . '/tarball/',
+			);
+
+			foreach ( $prefixes as $prefix ) {
+				if ( 0 === strpos( $url, $prefix ) ) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/**
+		 * Whether a URL is a release asset rather than a source archive.
+		 *
+		 * @param string $url URL to check.
+		 * @return bool
+		 */
+		private function is_release_asset_url( $url ) {
+			$url      = strtolower( trim( $url ) );
+			$repo_url = strtolower( rtrim( $this->repository_url, '/' ) );
+			return 0 === strpos( $url, $repo_url . '/releases/download/' );
 		}
 
 		/**
@@ -481,6 +571,11 @@ if ( ! class_exists( 'ACS_GitHub_Updater' ) ) {
 					'X-GitHub-Api-Version' => '2022-11-28',
 				),
 			);
+
+			$token = $this->get_github_token();
+			if ( '' !== $token ) {
+				$args['headers']['Authorization'] = 'Bearer ' . $token;
+			}
 
 			if ( function_exists( 'apply_filters' ) ) {
 				$args = apply_filters( 'acs_github_updater_request_args', $args, $url );
