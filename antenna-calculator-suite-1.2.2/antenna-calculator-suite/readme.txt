@@ -8,7 +8,7 @@ Stable tag: 1.3.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Tabbed antenna build calculators in one shortcode: dipole / inverted-V, quarter-wave vertical, end-fed half-wave, full-wave loop and off-centre fed dipole.
+Tabbed antenna build calculators in one shortcode: dipole / inverted-V, quarter-wave vertical, end-fed half-wave, full-wave loop, off-centre fed dipole, J-pole and collinear.
 
 == Description ==
 
@@ -19,6 +19,8 @@ One shortcode, `[antenna_calculator]`, renders a tabbed set of practical wire-an
 * **End-Fed Half-Wave** — wire length plus a 0.05-wavelength counterpoise, with the 49:1 unun note.
 * **Full-Wave Loop** — perimeter, square-loop sides and delta-loop sides.
 * **Off-Centre Fed Dipole** — total, long leg and short leg for the classic 4:1-balun multiband wire.
+* **J-Pole** — A/B/C/D/E matching-stub and radiator dimensions with velocity factor.
+* **Collinear (2 x 5/8)** — two 5/8-wave section lengths and overall length; phasing network not included.
 
 Each tab has band presets from 160 m to 70 cm, a custom frequency input, and results in metres and feet/inches that update as you type. Lengths use the practical constants (half-wave 143/f, quarter-wave 71.5/f, loop perimeter 306.3/f) and every tab reminds builders to cut long and trim to resonance in place.
 
