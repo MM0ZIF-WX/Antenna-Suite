@@ -1,14 +1,14 @@
 === Antenna Calculator Suite ===
-Author: Marcus Hazel-McGown - MM0ZIF - https://github.com/MM0ZIF-WX/Antenna-Suite
-Tags: amateur radio, antenna, calculator, dipole, vertical, loop
+Author: Marcus Hazel-McGown - MM0ZIF - https://mm0zif.radio
+Tags: amateur radio, antenna, calculator, dipole, vertical, loop, yagi
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Tabbed antenna build calculators in one shortcode: dipole / inverted-V, quarter-wave vertical, end-fed half-wave, full-wave loop, off-centre fed dipole, J-pole and collinear.
+Tabbed antenna build calculators in one shortcode: dipole / inverted-V, quarter-wave vertical, end-fed half-wave, full-wave loop, off-centre fed dipole, J-pole, collinear and Yagi (standard and long boom).
 
 == Description ==
 
@@ -20,6 +20,7 @@ One shortcode, `[antenna_calculator]`, renders a tabbed set of practical wire-an
 * **Full-Wave Loop** — perimeter, square-loop sides and delta-loop sides.
 * **Off-Centre Fed Dipole** — total, long leg and short leg for the classic 4:1-balun multiband wire.
 * **J-Pole** — A/B/C/D/E matching-stub and radiator dimensions with velocity factor.
+* **Yagi** — standard-boom and long-boom (DL6WU-style); reflector, driven element and director lengths with positions from the reflector, boom length, element count, element diameter and diameter correction. Starting dimensions — model or measure before committing to metal.
 * **Collinear (2 x 5/8)** — two 5/8-wave section lengths and overall length; phasing network not included.
 
 Each tab has band presets from 160 m to 70 cm, a custom frequency input, and results in metres and feet/inches that update as you type. Lengths use the practical constants (half-wave 143/f, quarter-wave 71.5/f, loop perimeter 306.3/f) and every tab reminds builders to cut long and trim to resonance in place.
@@ -49,6 +50,11 @@ Public repositories need no credentials. For a **private repository**, define a 
 A fine-grained token needs **Contents: read** and **Metadata: read** for this repository. A classic `repo` token also works but grants broader access; prefer a fine-grained read-only token. The token is sent only to GitHub API checks and downloads belonging to `MM0ZIF-WX/Antenna-Suite`. Alternatively, return a token through the `acs_github_updater_token` filter. The WordPress server must also be allowed to make outbound HTTPS requests.
 
 == Changelog ==
+
+= 1.3.1 =
+* Added Yagi tab: standard-boom and long-boom (DL6WU-style); reflector, driven element and director lengths with positions measured from the reflector, boom length (metres, feet/inches and wavelengths); boom type, element count (3-15), element diameter (mm) and modest element-diameter correction; new diagram. Lengths are starting dimensions — model or measure before committing to metal.
+* Added `yagi` to the shortcode `tabs` list.
+* Merged the 1.3.1 calculator update onto the master while keeping automatic GitHub release updates, and pointed plugin and author URLs at https://mm0zif.radio; updates still come from GitHub `MM0ZIF-WX/Antenna-Suite`.
 
 = 1.3.0 =
 * Added automatic version checks against published GitHub Releases for `MM0ZIF-WX/Antenna-Suite`, with versioned-tag fallback, release-asset selection, source-package normalization, cached checks, private-repository tokens, and authenticated GitHub downloads.
