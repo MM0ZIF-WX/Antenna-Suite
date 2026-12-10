@@ -1,12 +1,12 @@
 <?php
 /**
  * Plugin Name:       Antenna Calculator Suite
- * Plugin URI:        https://github.com/MM0ZIF-WX/Antenna-Suite
- * Description:       Tabbed antenna build calculators in one shortcode: dipole / inverted-V, quarter-wave vertical / ground plane, end-fed half-wave, full-wave loop, off-centre fed dipole, J-pole and collinear. Band presets, frequency input, metres and feet/inches output.
- * Version:           1.3.0
+ * Plugin URI:        https://mm0zif.radio
+ * Description:       Tabbed antenna build calculators in one shortcode: dipole / inverted-V, quarter-wave vertical / ground plane, end-fed half-wave, full-wave loop, off-centre fed dipole, J-pole, collinear and Yagi (standard and long boom). Band presets, frequency input, metres and feet/inches output.
+ * Version:           1.3.1
  * Requires at least: 5.8
  * Requires PHP:      7.4
- * Author:            Marcus Hazel-McGown - MM0ZIF - https://github.com/MM0ZIF-WX/Antenna-Suite
+ * Author:            Marcus Hazel-McGown - MM0ZIF - https://mm0zif.radio
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       antenna-calculator-suite
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ACS_VERSION', '1.3.0' );
+define( 'ACS_VERSION', '1.3.1' );
 define( 'ACS_URL', plugin_dir_url( __FILE__ ) );
 
 // Automatic version updates from published GitHub releases for MM0ZIF-WX/Antenna-Suite.
@@ -57,6 +57,11 @@ function acs_antennas() {
 			'label' => 'J-Pole',
 			'blurb' => 'Half-wave radiator (C) on a quarter-wave matching stub (B), total height A. Feedpoint tap D is measured up from the shorted base of the stub; E is the spacing between the two parallel elements. Tap and spacing are starting points — slide the tap for lowest SWR. Velocity factor suits copper pipe; adjust for your materials.',
 			'vf'    => 0.955,
+		),
+		'yagi'     => array(
+			'label' => 'Yagi',
+			'blurb' => 'Standard-boom and long-boom (DL6WU-style) Yagi designs. Standard boom favours bandwidth and front-to-back; long boom stretches the directors along 1-2 wavelengths of boom for maximum gain. Element lengths include a diameter correction; positions are measured from the reflector. Starting dimensions — model or measure before committing to metal.',
+			'yagi'  => true,
 		),
 		'collinear' => array(
 			'label' => 'Collinear (2 x 5/8)',
@@ -173,6 +178,20 @@ function acs_diagram( $key ) {
 				. '<text x="210" y="222" ' . $text . '>E</text>'
 				. '<text x="262" y="222" ' . $text . ' data-acs-dim="4"></text>'
 				. '</svg>';
+		case 'yagi':
+			return '<svg viewBox="0 0 420 170" role="img" aria-label="Yagi diagram">'
+				. '<line x1="30" y1="85" x2="395" y2="85" ' . $thin . '/>'
+				. '<line x1="55" y1="25" x2="55" y2="145" ' . $stroke . '/>'
+				. '<line x1="125" y1="35" x2="125" y2="135" ' . $stroke . '/>'
+				. '<line x1="185" y1="42" x2="185" y2="128" ' . $stroke . '/>'
+				. '<line x1="255" y1="47" x2="255" y2="123" ' . $stroke . '/>'
+				. '<line x1="330" y1="52" x2="330" y2="118" ' . $stroke . '/>'
+				. '<circle cx="125" cy="85" r="5" fill="currentColor"/>'
+				. '<text x="55" y="162" ' . $text . '>reflector</text>'
+				. '<text x="125" y="162" ' . $text . '>driven</text>'
+				. '<text x="255" y="162" ' . $text . '>directors</text>'
+				. '<text x="392" y="70" ' . $text . '>›</text>'
+				. '</svg>';
 		case 'collinear':
 			return '<svg viewBox="0 0 420 230" role="img" aria-label="Collinear diagram">'
 				. '<line x1="210" y1="12" x2="210" y2="88" ' . $stroke . '/>'
@@ -199,7 +218,7 @@ add_action( 'wp_enqueue_scripts', 'acs_register_assets' );
  * Shortcode: [antenna_calculator]
  *
  * Attributes:
- *  - tabs:    comma-separated subset/order of dipole,vertical,efhw,loop,ocfd,jpole,collinear
+ *  - tabs:    comma-separated subset/order of dipole,vertical,efhw,loop,ocfd,jpole,yagi,collinear
  *  - default: tab shown first (default dipole)
  *  - band:    preset band label selected initially (default 20 m)
  *
@@ -276,6 +295,23 @@ function acs_render_shortcode( $atts ) {
 						<input type="number" data-acs-freq min="0.1" max="2000" step="0.001"
 							value="<?php echo esc_attr( (string) $bands[ $band ] ); ?>" />
 					</label>
+					<?php if ( ! empty( $all[ $key ]['yagi'] ) ) : ?>
+						<label>
+							Boom type
+							<select data-acs-yagi-type>
+								<option value="standard">Standard boom</option>
+								<option value="long">Long boom (DL6WU-style)</option>
+							</select>
+						</label>
+						<label>
+							Elements
+							<input type="number" data-acs-yagi-count min="3" max="15" step="1" value="5" />
+						</label>
+						<label>
+							Element diameter (mm)
+							<input type="number" data-acs-yagi-dia min="1" max="50" step="0.5" value="10" />
+						</label>
+					<?php endif; ?>
 					<?php if ( isset( $all[ $key ]['vf'] ) ) : ?>
 						<label>
 							Velocity factor

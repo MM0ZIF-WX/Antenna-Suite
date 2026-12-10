@@ -54,6 +54,37 @@
 				['E — element spacing', lambda * 0.022]
 			];
 		},
+		// Yagi: standard-boom and long-boom (DL6WU-style) starting
+		// dimensions. Lengths as fractions of a wavelength with a simple
+		// element-diameter correction; positions from the reflector.
+		yagi: function (f, vf, panel) {
+			var lambda = 299.8 / f;
+			var type = panel.querySelector('[data-acs-yagi-type]').value;
+			var count = Math.max(3, Math.min(15, parseInt(panel.querySelector('[data-acs-yagi-count]').value, 10) || 5));
+			var dia = parseFloat(panel.querySelector('[data-acs-yagi-dia]').value) || 10;
+			// Fatter elements resonate shorter: modest linear correction.
+			var corr = 1 - Math.min(0.06, (dia / 1000) / lambda * 0.9);
+			var lengths = [0.495, 0.473];
+			var spacings = type === 'long' ? [0.20, 0.10, 0.18, 0.22] : [0.18, 0.15, 0.18, 0.18];
+			var taper = type === 'long' ? 0.004 : 0.008;
+			var d;
+			for (d = 0; d < count - 2; d++) {
+				lengths.push(Math.max(0.40, 0.455 - taper * d));
+			}
+			var rows = [];
+			var pos = 0;
+			var names = ['Reflector', 'Driven element'];
+			for (d = 0; d < count; d++) {
+				if (d > 0) {
+					pos += (spacings[Math.min(d - 1, spacings.length - 1)] + (type === 'long' && d > 4 ? 0.03 : 0)) * lambda;
+				}
+				var name = names[d] || ('Director ' + (d - 1));
+				rows.push([name + ' — position ' + pos.toFixed(2) + ' m', lengths[d] * lambda * corr]);
+			}
+			rows.push(['Boom length (reflector to last director)', pos]);
+			rows.push(['Boom length in wavelengths', pos / lambda, 'lambda']);
+			return rows;
+		},
 		collinear: function (f, vf) {
 			var section = (299.8 / f) * 0.625 * vf;
 			return [
@@ -91,7 +122,7 @@
 			return;
 		}
 
-		var rowsData = CALCS[key](f, vf);
+		var rowsData = CALCS[key](f, vf, panel);
 
 		// Fill any diagram dimension labels with live values.
 		panel.querySelectorAll('[data-acs-dim]').forEach(function (el) {
@@ -100,6 +131,9 @@
 		});
 
 		var rows = rowsData.map(function (row) {
+			if (row[2] === 'lambda') {
+				return '<tr><td>' + row[0] + '</td><td>' + row[1].toFixed(2) + ' λ</td><td>—</td></tr>';
+			}
 			return '<tr><td>' + row[0] + '</td><td>' + fmtMetres(row[1]) +
 				'</td><td>' + fmtFeetInches(row[1]) + '</td></tr>';
 		}).join('');
@@ -154,6 +188,10 @@
 					render(panel);
 				});
 			}
+			panel.querySelectorAll('[data-acs-yagi-type],[data-acs-yagi-count],[data-acs-yagi-dia]').forEach(function (el) {
+				el.addEventListener('input', function () { render(panel); });
+				el.addEventListener('change', function () { render(panel); });
+			});
 
 			render(panel);
 		});
