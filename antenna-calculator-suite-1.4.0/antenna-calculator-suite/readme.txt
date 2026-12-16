@@ -1,0 +1,85 @@
+=== Antenna Calculator Suite ===
+Author: Marcus Hazel-McGown - MM0ZIF - https://mm0zif.radio
+Tags: amateur radio, antenna, calculator, dipole, vertical, loop, yagi
+Requires at least: 5.8
+Tested up to: 7.2
+Requires PHP: 7.4
+Stable tag: 1.4.0
+License: GPL-2.0-or-later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Tabbed antenna build calculators in one shortcode: dipole / inverted-V, vertical (1/4, 5/8 and 7/8-wave), end-fed half-wave, full-wave loop, off-centre fed dipole, J-pole, collinear and Yagi (standard and long boom).
+
+== Description ==
+
+One shortcode, `[antenna_calculator]`, renders a tabbed set of practical wire-antenna calculators:
+
+* **Dipole / Inverted-V** — total wire and each leg.
+* **Vertical (1/4, 5/8, 7/8-wave)** — radiator and radials for a ground-plane, with a 1/4 / 5/8 / 7/8 length selector, radial droop input, pole-needed output, published-typical feedpoint impedance ranges and matching guidance (droop / base coil / L-network warning).
+* **End-Fed Half-Wave** — wire length plus a 0.05-wavelength counterpoise, with the 49:1 unun note.
+* **Full-Wave Loop** — perimeter, square-loop sides and delta-loop sides.
+* **Off-Centre Fed Dipole** — total, long leg and short leg for the classic 4:1-balun multiband wire.
+* **J-Pole** — A/B/C/D/E matching-stub and radiator dimensions with velocity factor.
+* **Yagi** — standard-boom and long-boom (DL6WU-style); reflector, driven element and director lengths with positions from the reflector, boom length, element count, element diameter and diameter correction. Starting dimensions — model or measure before committing to metal.
+* **Collinear (2 x 5/8)** — two 5/8-wave section lengths and overall length; phasing network not included.
+
+Each tab has band presets from 160 m to 70 cm, a custom frequency input, and results in metres and feet/inches that update as you type. Lengths use the practical constants (half-wave 143/f, quarter-wave 71.5/f, loop perimeter 306.3/f) and every tab reminds builders to cut long and trim to resonance in place.
+
+Attributes:
+
+* `tabs="dipole,ocfd"` — show only some antennas, in your order.
+* `default="ocfd"` — tab shown first.
+* `band="40 m"` — preset band selected initially.
+
+== Installation ==
+
+1. Upload the plugin folder to `wp-content/plugins/`, or install the zip via Plugins → Add New.
+2. Activate it.
+3. Add `[antenna_calculator]` to any page.
+
+== Automatic updates ==
+
+The plugin checks the GitHub repository at https://github.com/MM0ZIF-WX/Antenna-Suite for published Releases, with versioned Git tags as a fallback. Versioned tags such as `v1.2.3` or `1.2.3` are supported; the plugin header in a release must report the matching version. WordPress offers an update when the released version is newer than the installed version.
+
+A WordPress-ready zip release asset named `antenna-calculator-suite-1.2.3.zip` (or `antenna-calculator-suite.zip`) is preferred; attach one when available. The release source archive can also be scanned for `antenna-calculator-suite.php`, whether at the package root or inside `antenna-calculator-suite/`. Results are cached briefly; WordPress's **Check again** action forces a fresh check.
+
+Public repositories need no credentials. For a **private repository**, define a read-only GitHub token in `wp-config.php`, never in this repository or in shortcode:
+
+`define( 'ACS_GITHUB_TOKEN', 'your-read-only-token' );`
+
+A fine-grained token needs **Contents: read** and **Metadata: read** for this repository. A classic `repo` token also works but grants broader access; prefer a fine-grained read-only token. The token is sent only to GitHub API checks and downloads belonging to `MM0ZIF-WX/Antenna-Suite`. Alternatively, return a token through the `acs_github_updater_token` filter. The WordPress server must also be allowed to make outbound HTTPS requests.
+
+== Changelog ==
+
+= 1.4.0 =
+* Vertical tab (renamed from Quarter-Wave Vertical): radiator length selector (1/4-wave, 5/8-wave, 7/8-wave) and radial droop input (flat, 30°, 45°). Outputs now include radiator length scaled by electrical length, unchanged quarter-wave radials, minimum pole height, published-typical feedpoint impedance ranges (labelled), and matching guidance: droop tuning for 1/4, base-coil starting guide for 5/8, and a measure-first L-network warning for 7/8. Links to the quarter-wave, 5/8-wave and 7/8-wave build articles and the antennas hub.
+
+= 1.3.1 =
+* Added Yagi tab: standard-boom and long-boom (DL6WU-style); reflector, driven element and director lengths with positions measured from the reflector, boom length (metres, feet/inches and wavelengths); boom type, element count (3-15), element diameter (mm) and modest element-diameter correction; new diagram. Lengths are starting dimensions — model or measure before committing to metal.
+* Added `yagi` to the shortcode `tabs` list.
+* Merged the 1.3.1 calculator update onto the master while keeping automatic GitHub release updates, and pointed plugin and author URLs at https://mm0zif.radio; updates still come from GitHub `MM0ZIF-WX/Antenna-Suite`.
+
+= 1.3.0 =
+* Added automatic version checks against published GitHub Releases for `MM0ZIF-WX/Antenna-Suite`, with versioned-tag fallback, release-asset selection, source-package normalization, cached checks, private-repository tokens, and authenticated GitHub downloads.
+* Changed the project URL to the GitHub repository.
+
+= 1.0.0 =
+* Initial release: five tabbed calculators (dipole/inverted-V, quarter-wave vertical, EFHW, full-wave loop, off-centre fed dipole), band presets, live results in metres and feet/inches.
+
+= 1.1.0 =
+* Added J-pole tab (A/B/C/D/E dimensions with velocity factor input, matching the standalone J-pole calculator defaults) and two-section 5/8-wave collinear tab.
+
+= 1.1.1 =
+* Result table values no longer wrap their unit onto a second line.
+
+= 1.1.2 =
+* Results table scrolls within the card on narrow screens instead of overflowing it (Firefox); element names may wrap.
+
+= 1.2.0 =
+* Labelled SVG diagram on every tab, with dimension labels that update live with frequency and velocity factor.
+
+= 1.2.1 =
+* J-pole diagram dimension values sit beside their elements, including D and E.
+
+= 1.2.2 =
+* Quarter-wave vertical diagram marks the feedpoint.
