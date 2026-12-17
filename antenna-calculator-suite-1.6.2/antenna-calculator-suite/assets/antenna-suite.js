@@ -1,0 +1,520 @@
+(function () {
+	'use strict';
+
+	// Practical constants (metres, f in MHz), matching common wire-antenna
+	// practice: half-wave 143/f, quarter-wave 71.5/f, full-wave loop
+	// perimeter 306.3/f (1005/f feet).
+	var CALCS = {
+		dipole: function (f) {
+			return [
+				['Total wire length', 143 / f],
+				['Each leg', 71.5 / f]
+			];
+		},
+		vertical: function (f, vf, panel) {
+			var lenSel = panel ? panel.querySelector('[data-acs-vert-len]') : null;
+			var frac = lenSel ? parseFloat(lenSel.value) : 0.25;
+			if (!isFinite(frac) || frac <= 0) { frac = 0.25; }
+			var names = { '0.25': 'quarter-wave', '0.625': '5/8-wave', '0.875': '7/8-wave' };
+			var q = 71.5 / f;
+			var rad = q * (frac / 0.25);
+			var rows = [
+				['Radiator (' + (names[String(frac)] || 'vertical') + ')', rad],
+				['Each radial (quarter-wave)', q],
+				['Pole needed (minimum)', Math.ceil(rad)]
+			];
+			rows.radFrac = frac;
+			return rows;
+		},
+		efhw: function (f) {
+			return [
+				['Wire length (half-wave)', 143 / f],
+				['Counterpoise (0.05 wavelength)', 15 / f]
+			];
+		},
+		loop: function (f) {
+			var perimeter = 306.3 / f;
+			return [
+				['Perimeter', perimeter],
+				['Each side, square loop', perimeter / 4],
+				['Each side, delta loop', perimeter / 3]
+			];
+		},
+		ocfd: function (f) {
+			var total = 143 / f;
+			return [
+				['Total wire length', total],
+				['Long leg (2/3)', total * 2 / 3],
+				['Short leg (1/3)', total / 3]
+			];
+		},
+		// J-pole dimensions in metres; A = 3/4 wave total, B = 1/4 wave
+		// stub, C = 1/2 wave radiator, D = feedpoint tap height above the
+		// stub base (~0.024 wavelength), E = element spacing (~0.022
+		// wavelength). At 145.5 MHz, VF 0.955: A 1475.8, B 491.9,
+		// C 983.9, D 49.2, E 45.3 mm.
+		jpole: function (f, vf) {
+			var lambda = 299.8 / f;
+			return [
+				['A — total height (3/4 wave)', lambda * 0.75 * vf],
+				['B — matching stub (1/4 wave)', lambda * 0.25 * vf],
+				['C — radiator (1/2 wave)', lambda * 0.5 * vf],
+				['D — feedpoint tap from stub base', lambda * 0.0239],
+				['E — element spacing', lambda * 0.022]
+			];
+		},
+		// Yagi: standard-boom and long-boom (DL6WU-style) starting
+		// dimensions. Lengths as fractions of a wavelength with a simple
+		// element-diameter correction; positions from the reflector.
+		yagi: function (f, vf, panel) {
+			var lambda = 299.8 / f;
+			var type = panel.querySelector('[data-acs-yagi-type]').value;
+			var count = Math.max(3, Math.min(15, parseInt(panel.querySelector('[data-acs-yagi-count]').value, 10) || 5));
+			var dia = parseFloat(panel.querySelector('[data-acs-yagi-dia]').value) || 10;
+			// Fatter elements resonate shorter: modest linear correction.
+			var corr = 1 - Math.min(0.06, (dia / 1000) / lambda * 0.9);
+			if (type === 'lfa') {
+				// LFA loop-driven: closed rectangular loop laid flat
+				// along the boom (DE1/DE2 joined at the ends), fed at
+				// the centre of DE2. Starting fractions scaled by
+				// wavelength: sides 0.43 lambda, loop depth 0.08 lambda
+				// (perimeter about 1.02 lambda), close first director,
+				// then director gaps ramping to 0.40 lambda.
+				var lrows = [];
+				var lpos = 0;
+				lrows.push(['Reflector — position ' + lpos.toFixed(2) + ' m', 0.495 * lambda * corr]);
+				lpos += 0.14 * lambda;
+				lrows.push(['Driven loop side 1 (DE1) — position ' + lpos.toFixed(2) + ' m', 0.43 * lambda * corr]);
+				lpos += 0.08 * lambda;
+				lrows.push(['Driven loop side 2 (DE2, feed) — position ' + lpos.toFixed(2) + ' m', 0.43 * lambda * corr]);
+				var ld;
+				for (ld = 1; ld <= count - 2; ld++) {
+					var lgap = ld === 1 ? 0.12 : Math.min(0.40, 0.16 + 0.04 * ld);
+					lpos += lgap * lambda;
+					var llen = Math.max(0.40, 0.460 - 0.004 * (ld - 1));
+					lrows.push(['Director ' + ld + ' — position ' + lpos.toFixed(2) + ' m', llen * lambda * corr]);
+				}
+				lrows.push(['Boom length (reflector to last director)', lpos]);
+				lrows.push(['Boom length in wavelengths', lpos / lambda, 'lambda']);
+				return lrows;
+			}
+			var lengths = [0.495, 0.473];
+			var spacings = type === 'long' ? [0.20, 0.10, 0.18, 0.22] : [0.18, 0.15, 0.18, 0.18];
+			var taper = type === 'long' ? 0.004 : 0.008;
+			var d;
+			for (d = 0; d < count - 2; d++) {
+				lengths.push(Math.max(0.40, 0.455 - taper * d));
+			}
+			var rows = [];
+			var pos = 0;
+			var names = ['Reflector', 'Driven element'];
+			for (d = 0; d < count; d++) {
+				if (d > 0) {
+					pos += (spacings[Math.min(d - 1, spacings.length - 1)] + (type === 'long' && d > 4 ? 0.03 : 0)) * lambda;
+				}
+				var name = names[d] || ('Director ' + (d - 1));
+				rows.push([name + ' — position ' + pos.toFixed(2) + ' m', lengths[d] * lambda * corr]);
+			}
+			rows.push(['Boom length (reflector to last director)', pos]);
+			rows.push(['Boom length in wavelengths', pos / lambda, 'lambda']);
+			return rows;
+		},
+		collinear: function (f, vf) {
+			// Wire constant scaled by VF relative to 0.95, so at the
+			// default VF a 5/8 section matches the Vertical tab length.
+			var section = (71.5 / f) * 2.5 * (vf / 0.95);
+			return [
+				['Each 5/8-wave section', section],
+				['Overall length (2 sections, excl. phasing network)', section * 2]
+			];
+		},
+		// Cubic quad: full-wave loops on a boom. Perimeters scale from
+		// the driven loop (306.3/f): reflector x1.04, directors x0.96
+		// tapering. Square side = P/4; delta is a right-isosceles
+		// triangle (sloping side P/(2+sqrt(2)), base = side*sqrt(2),
+		// height = base/2). Spacing is a chosen fraction of a wavelength.
+		quad: function (f, vf, panel) {
+			var lambda = 299.8 / f;
+			var loops = 3;
+			var shape = 'square';
+			var spacing = 0.20;
+			if (panel) {
+				var cEl = panel.querySelector('[data-acs-quad-count]');
+				if (cEl) { loops = parseInt(cEl.value, 10) || 3; }
+				var sEl = panel.querySelector('[data-acs-quad-shape]');
+				if (sEl) { shape = sEl.value; }
+				var spEl = panel.querySelector('[data-acs-quad-spacing]');
+				if (spEl) { spacing = parseFloat(spEl.value) || 0.20; }
+			}
+			loops = Math.max(2, Math.min(5, loops));
+			if (!isFinite(spacing) || spacing <= 0) { spacing = 0.20; }
+			var basePerimeter = 306.3 / f;
+			var rows = [];
+			var pos = 0;
+			var i;
+			for (i = 0; i < loops; i++) {
+				if (i > 0) { pos += spacing * lambda; }
+				var name = i === 0 ? 'Reflector' : (i === 1 ? 'Driven' : 'Director ' + (i - 1));
+				var factor = i === 0 ? 1.04 : (i === 1 ? 1.0 : Math.max(0.92, 0.96 - 0.005 * (i - 2)));
+				var perim = basePerimeter * factor;
+				if (shape === 'delta') {
+					var dside = perim / (2 + Math.SQRT2);
+					var dbase = dside * Math.SQRT2;
+					rows.push([name + ' sloping side — position ' + pos.toFixed(2) + ' m', dside]);
+					rows.push([name + ' base (width)', dbase]);
+					rows.push([name + ' height', dbase / 2]);
+				} else {
+					var sside = perim / 4;
+					rows.push([name + ' side — position ' + pos.toFixed(2) + ' m', sside]);
+					rows.push([name + ' diagonal (spreader)', sside * Math.SQRT2]);
+				}
+				rows.push([name + ' perimeter', perim]);
+			}
+			if (spacing >= 0.24) {
+				rows.push(['70 ohm quarter-wave matching section (physical length, VF 0.66)', lambda * 0.25 * 0.66]);
+			}
+			rows.push([loops <= 2 ? 'Boom length (reflector to driven)' : 'Boom length (reflector to last director)', pos]);
+			rows.push(['Boom length in wavelengths', pos / lambda, 'lambda']);
+			return rows;
+		}
+	};
+
+	// Vertical-tab guidance: published typical impedance ranges (labelled),
+	// matching notes and article links. Impedance varies strongly with
+	// height, radials and ground - these are starting ranges, not promises.
+	function verticalInfo(f, frac, droop) {
+		var links = '<p>Guides: <a href="https://mm0zif.radio/current/2026/12/quarter-wave-vertical-raised-radials/">Quarter-wave build</a> · '
+			+ '<a href="https://mm0zif.radio/current/2026/12/five-eighths-wave-vertical-raised-radials/">5/8-wave article</a> · '
+			+ '<a href="https://mm0zif.radio/current/2026/12/seven-eighths-wave-vertical/">7/8-wave article</a> · '
+			+ '<a href="https://mm0zif.radio/current/antennas-and-feeder/">Antennas and feeder hub</a></p>';
+		if (frac === 0.625) {
+			var coil = (80 / (2 * Math.PI * f)).toFixed(2);
+			return '<p><strong>Feedpoint (published typical):</strong> tens of ohms resistive (roughly 30-60 ohms in published examples) with capacitive reactance.</p>'
+				+ '<p><strong>Matching:</strong> series base coil to cancel the capacitive reactance. Starting guide for an assumed -j80 ohms reactance: L ≈ ' + coil + ' µH at ' + f.toFixed(3) + ' MHz — measure your feedpoint and adjust taps/slug. No L-network needed in most installs.</p>'
+				+ '<p><strong>Pattern note:</strong> the modelled low-angle sweet spot — main lobe on the horizon in the perfect-ground model (see 5/8-wave article chart).</p>'
+				+ links;
+		}
+		if (frac === 0.875) {
+			return '<p><strong>Feedpoint (published typical):</strong> hundreds of ohms, strongly installation-dependent (published examples roughly 200-1000 ohms resistive range).</p>'
+				+ '<p><strong>Matching:</strong> L-network at the base designed from your <em>measured</em> impedance — do not guess component values. Measure with an analyser at the feedpoint first.</p>'
+				+ '<p><strong>Warning:</strong> high feedpoint voltage — enclose the match, keep it out of reach, never touch the radiator while transmitting. In the model the main lobe peaks at medium elevation angles, not on the horizon.</p>'
+				+ links;
+		}
+		var imp = droop === 0
+			? 'about 36 ohms resistive with flat radials'
+			: (droop === 30 ? 'roughly 40-50 ohms with radials drooped 30°' : 'roughly 48-52 ohms with radials drooped 45°');
+		return '<p><strong>Feedpoint (published typical):</strong> ' + imp + '.</p>'
+			+ '<p><strong>Matching:</strong> none needed — droop tunes the resistance. Fit a 1:1 choke at the feedpoint.</p>'
+			+ links;
+	}
+
+	// Rebuild the cubic quad diagram from the current loop count,
+	// shape and positions.
+	function buildQuadDiagram(panel, rowsData) {
+		var box = panel.querySelector('.acs-diagram');
+		if (!box) { return; }
+		var shapeSel = panel.querySelector('[data-acs-quad-shape]');
+		var isDelta = !!(shapeSel && shapeSel.value === 'delta');
+		var elems = [];
+		var i;
+		for (i = 0; i < rowsData.length; i++) {
+			if (rowsData[i][0].indexOf('Boom length') === 0) { break; }
+			var m = rowsData[i][0].match(/position ([\d.]+) m/);
+			if (m) {
+				elems.push({ pos: parseFloat(m[1]), len: rowsData[i][1] });
+			}
+		}
+		if (!elems.length) { return; }
+		var maxPos = 0;
+		var lens = [];
+		elems.forEach(function (e) {
+			if (e.pos > maxPos) { maxPos = e.pos; }
+			lens.push(e.len);
+		});
+		var lmax = Math.max.apply(null, lens);
+		// Proportional glyphs: one shared px-per-metre scale from the
+		// largest loop dimension, capped only to avoid overlap. The
+		// boom axis uses its own scale, so the drawing as a whole is
+		// schematic - dimension figures above each loop give the
+		// true cut lengths.
+		var scale = lmax > 0 ? 104 / lmax : 0;
+		// Inset the boom axis by the widest glyph half-width so the
+		// first/last loops are never clipped by the viewBox edges.
+		var halfMax = isDelta ? (lmax * Math.SQRT2 * scale) / 2 : (lmax * scale) / 2;
+		if (halfMax > 90) { halfMax = 90; }
+		var xMin = 15 + halfMax;
+		var xMax = 405 - halfMax;
+		function X(pos) { return maxPos > 0 ? xMin + (pos / maxPos) * (xMax - xMin) : xMin; }
+		var gapPx = 80;
+		for (i = 1; i < elems.length; i++) {
+			var gp = X(elems[i].pos) - X(elems[i - 1].pos);
+			if (gp > 0 && gp < gapPx) { gapPx = gp; }
+		}
+		var svg = '<svg viewBox="0 0 420 170" role="img" aria-label="Cubic quad diagram">';
+		svg += '<text x="402" y="16" fill="currentColor" opacity="0.65" font-size="9" text-anchor="end">not to scale</text>';
+		svg += '<line x1="40" y1="85" x2="400" y2="85" stroke="currentColor" stroke-width="1" fill="none" opacity="0.55"/>';
+		elems.forEach(function (e, idx) {
+			var x = X(e.pos);
+			if (isDelta) {
+				var bw = Math.min(e.len * Math.SQRT2 * scale, gapPx * 0.85);
+				var bh = bw / 2;
+				var pts = x.toFixed(1) + ',' + (85 - bh / 2).toFixed(1) + ' '
+					+ (x - bw / 2).toFixed(1) + ',' + (85 + bh / 2).toFixed(1) + ' '
+					+ (x + bw / 2).toFixed(1) + ',' + (85 + bh / 2).toFixed(1);
+				svg += '<polygon points="' + pts + '" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linejoin="round"/>';
+				if (idx === 1) {
+					svg += '<circle cx="' + x.toFixed(1) + '" cy="' + (85 + bh / 2).toFixed(1) + '" r="4.5" fill="currentColor"/>';
+				}
+				svg += '<text x="' + x.toFixed(1) + '" y="' + (85 - bh / 2 - 7).toFixed(1) + '" fill="currentColor" font-size="10" text-anchor="middle">' + fmtMetres(e.len) + '</text>';
+			} else {
+				var gw = Math.min(e.len * scale, gapPx * 0.8);
+				var gh = gw;
+				svg += '<rect x="' + (x - gw / 2).toFixed(1) + '" y="' + (85 - gh / 2).toFixed(1) + '" width="' + gw.toFixed(1) + '" height="' + gh.toFixed(1) + '" stroke="currentColor" stroke-width="2.5" fill="none"/>';
+				if (idx === 1) {
+					svg += '<circle cx="' + x.toFixed(1) + '" cy="' + (85 + gh / 2).toFixed(1) + '" r="4.5" fill="currentColor"/>';
+				}
+				svg += '<text x="' + x.toFixed(1) + '" y="' + (85 - gh / 2 - 7).toFixed(1) + '" fill="currentColor" font-size="10" text-anchor="middle">' + fmtMetres(e.len) + '</text>';
+			}
+		});
+		function labelAt(idx, txt, y) {
+			if (!elems[idx]) { return ''; }
+			return '<text x="' + X(elems[idx].pos).toFixed(1) + '" y="' + (y || 162) + '" fill="currentColor" font-size="11" text-anchor="middle">' + txt + '</text>';
+		}
+		svg += labelAt(0, 'reflector') + labelAt(1, 'driven', 146);
+		if (elems.length > 2) {
+			svg += labelAt(elems.length - 1, 'directors');
+		}
+		svg += '</svg>';
+		box.innerHTML = svg;
+	}
+
+	// Rebuild the Yagi diagram from the current element count/positions
+	// so the drawing always matches the calculated elements.
+	function buildYagiDiagram(panel, rowsData) {
+		var box = panel.querySelector('.acs-diagram');
+		if (!box) { return; }
+		var countInput = panel.querySelector('[data-acs-yagi-count]');
+		var count = countInput ? Math.max(3, Math.min(15, parseInt(countInput.value, 10) || 5)) : 5;
+		var typeSel = panel.querySelector('[data-acs-yagi-type]');
+		var isLfa = !!(typeSel && typeSel.value === 'lfa');
+		var elems = [];
+		var i;
+		for (i = 0; i < rowsData.length; i++) {
+			if (rowsData[i][0].indexOf('Boom length') === 0) { break; }
+			var m = rowsData[i][0].match(/position ([\d.]+) m/);
+			elems.push({ pos: m ? parseFloat(m[1]) : 0, len: rowsData[i][1] });
+		}
+		if (!elems.length) { return; }
+		var maxPos = 0;
+		var lens = [];
+		elems.forEach(function (e) {
+			if (e.pos > maxPos) { maxPos = e.pos; }
+			lens.push(e.len);
+		});
+		if (!isLfa && rowsData[count] && typeof rowsData[count][1] === 'number') { maxPos = rowsData[count][1]; }
+		var lmin = Math.min.apply(null, lens);
+		var lmax = Math.max.apply(null, lens);
+		function X(pos) { return maxPos > 0 ? 55 + (pos / maxPos) * 335 : 55; }
+		function H(len) { return lmax === lmin ? 90 : 55 + ((len - lmin) / (lmax - lmin)) * 65; }
+		var svg = '<svg viewBox="0 0 420 170" role="img" aria-label="Yagi diagram">';
+		svg += '<line x1="40" y1="85" x2="400" y2="85" stroke="currentColor" stroke-width="1" fill="none" opacity="0.55"/>';
+		var feedIdx = isLfa ? 2 : 1;
+		elems.forEach(function (e, idx) {
+			var x = X(e.pos).toFixed(1);
+			var h = H(e.len);
+			svg += '<line x1="' + x + '" y1="' + (85 - h / 2).toFixed(1) + '" x2="' + x + '" y2="' + (85 + h / 2).toFixed(1) + '" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
+			if (idx === feedIdx) {
+				svg += '<circle cx="' + x + '" cy="85" r="5" fill="currentColor"/>';
+			}
+		});
+		if (isLfa && elems[1] && elems[2]) {
+			var lx1 = X(elems[1].pos).toFixed(1);
+			var lx2 = X(elems[2].pos).toFixed(1);
+			var lh1 = H(elems[1].len);
+			var lh2 = H(elems[2].len);
+			svg += '<line x1="' + lx1 + '" y1="' + (85 - lh1 / 2).toFixed(1) + '" x2="' + lx2 + '" y2="' + (85 - lh2 / 2).toFixed(1) + '" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
+			svg += '<line x1="' + lx1 + '" y1="' + (85 + lh1 / 2).toFixed(1) + '" x2="' + lx2 + '" y2="' + (85 + lh2 / 2).toFixed(1) + '" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
+		}
+		function labelAt(idx, txt, y) {
+			if (!elems[idx]) { return ''; }
+			return '<text x="' + X(elems[idx].pos).toFixed(1) + '" y="' + (y || 162) + '" fill="currentColor" font-size="11" text-anchor="middle">' + txt + '</text>';
+		}
+		svg += labelAt(0, 'reflector') + (isLfa ? labelAt(2, 'driven loop', 146) : labelAt(1, 'driven'));
+		if (elems.length > 2) {
+			svg += labelAt(elems.length - 1, 'directors');
+		}
+		svg += '</svg>';
+		box.innerHTML = svg;
+	}
+
+	function fmtMetres(m) {
+		return m >= 1 ? m.toFixed(2) + ' m' : (m * 100).toFixed(1) + ' cm';
+	}
+
+	function fmtFeetInches(m) {
+		var totalInches = m / 0.0254;
+		var feet = Math.floor(totalInches / 12);
+		var inches = totalInches - feet * 12;
+		if (inches >= 11.95) {
+			feet += 1;
+			inches = 0;
+		}
+		return feet + ' ft ' + inches.toFixed(1) + ' in';
+	}
+
+	function render(panel) {
+		var key = panel.getAttribute('data-acs-panel');
+		var freqInput = panel.querySelector('[data-acs-freq]');
+		var vfInput = panel.querySelector('[data-acs-vf]');
+		var results = panel.querySelector('[data-acs-results]');
+		var f = parseFloat(freqInput.value);
+		var vf = vfInput ? parseFloat(vfInput.value) : 1;
+
+		if (!CALCS[key] || !isFinite(f) || f <= 0 || !isFinite(vf) || vf <= 0) {
+			results.innerHTML = '<p class="acs-error">Enter a frequency in MHz.</p>';
+			return;
+		}
+
+		var rowsData = CALCS[key](f, vf, panel);
+
+		if (key === 'yagi') {
+			buildYagiDiagram(panel, rowsData);
+		}
+		if (key === 'quad') {
+			buildQuadDiagram(panel, rowsData);
+		}
+
+		// Fill any diagram dimension labels with live values.
+		panel.querySelectorAll('[data-acs-dim]').forEach(function (el) {
+			var idx = parseInt(el.getAttribute('data-acs-dim'), 10);
+			el.textContent = rowsData[idx] ? fmtMetres(rowsData[idx][1]) : '';
+		});
+
+		var rows = rowsData.map(function (row) {
+			if (row[2] === 'lambda') {
+				return '<tr><td>' + row[0] + '</td><td>' + row[1].toFixed(2) + ' λ</td><td>—</td></tr>';
+			}
+			return '<tr><td>' + row[0] + '</td><td>' + fmtMetres(row[1]) +
+				'</td><td>' + fmtFeetInches(row[1]) + '</td></tr>';
+		}).join('');
+
+		results.innerHTML = '<table class="acs-table"><thead><tr>' +
+			'<th>Element</th><th>Metres</th><th>Feet / inches</th>' +
+			'</tr></thead><tbody>' + rows + '</tbody></table>';
+
+		var vertInfo = panel.querySelector('[data-acs-vert-info]');
+		if (vertInfo && key === 'vertical') {
+			var lenSel2 = panel.querySelector('[data-acs-vert-len]');
+			var droopSel = panel.querySelector('[data-acs-droop]');
+			var frac2 = lenSel2 ? parseFloat(lenSel2.value) : 0.25;
+			var droop2 = droopSel ? parseInt(droopSel.value, 10) : 45;
+			vertInfo.innerHTML = verticalInfo(f, isFinite(frac2) ? frac2 : 0.25, isFinite(droop2) ? droop2 : 45);
+		}
+
+		var yagiInfo = panel.querySelector('[data-acs-yagi-info]');
+		if (yagiInfo && key === 'yagi') {
+			var typeSel2 = panel.querySelector('[data-acs-yagi-type]');
+			if (typeSel2 && typeSel2.value === 'lfa') {
+				yagiInfo.innerHTML = '<p><strong>Feed:</strong> centre of driven side 2 (DE2). Optimised LFA designs present about 50 ohms directly - the loop is the matching system, so no gamma/T match is needed in principle. Fit a 1:1 choke balun (or a G0KSC-style Pawsey stub) at the feedpoint.</p>'
+					+ '<p><strong>Trimming:</strong> loop width and depth set the presented impedance in real designs, so expect to adjust the DE1-DE2 spacing and side lengths with an analyser for lowest SWR. These are starting dimensions scaled by wavelength - model or measure before committing to metal.</p>'
+					+ '<p>Published optimised designs: <a href="https://g0ksc.co.uk/antennas">G0KSC free LFA Yagi designs</a></p>';
+			} else {
+				yagiInfo.innerHTML = '';
+			}
+		}
+
+		var quadInfo = panel.querySelector('[data-acs-quad-info]');
+		if (quadInfo && key === 'quad') {
+			var shapeSel2 = panel.querySelector('[data-acs-quad-shape]');
+			var spacingSel2 = panel.querySelector('[data-acs-quad-spacing]');
+			var isDelta2 = !!(shapeSel2 && shapeSel2.value === 'delta');
+			var spacing2 = spacingSel2 ? parseFloat(spacingSel2.value) : 0.20;
+			var feedText = isDelta2
+				? 'centre of the driven loop base'
+				: 'centre of the driven loop bottom side';
+			var impText;
+			if (spacing2 <= 0.16) {
+				impText = 'about 50 ohms - feed directly with a 1:1 choke balun.';
+			} else if (spacing2 >= 0.24) {
+				impText = 'of the order of 100-120 ohms - add matching, for example a quarter-wave 70 ohm coax transformer or a gamma/balun match.';
+			} else {
+				impText = 'roughly 65-90 ohms - a 1:1 choke balun is the minimum, with matching or slight shortening at the feedpoint to centre the SWR.';
+			}
+			var loopCountEl = panel.querySelector('[data-acs-quad-count]');
+			var loopCount = loopCountEl ? (parseInt(loopCountEl.value, 10) || 3) : 3;
+			var trimTarget = loopCount <= 2 ? 'then the reflector' : 'then reflector/directors';
+			quadInfo.innerHTML = '<p><strong>Feed:</strong> ' + feedText + ' for horizontal polarisation. Presented impedance at this spacing: ' + impText + '</p>'
+				+ (isDelta2 ? '<p><strong>Delta geometry:</strong> right-isosceles triangle with a 90° apex - base = sloping side × √2, height = base ÷ 2.</p>' : '')
+				+ '<p><strong>Trimming:</strong> adjust the driven perimeter first, ' + trimTarget + ' in small steps. Cut a little long, keep the bottom wire as high as practicable (at least about a quarter wavelength above ground on HF where possible), and model or measure before committing to metal. Diagram is schematic (not to scale); the figures above each loop are the cut lengths.</p>';
+		}
+	}
+
+	function initSuite(suite) {
+		var tabs = suite.querySelectorAll('[data-acs-tab]');
+		var panels = suite.querySelectorAll('[data-acs-panel]');
+
+		tabs.forEach(function (tab) {
+			tab.addEventListener('click', function () {
+				var key = tab.getAttribute('data-acs-tab');
+				tabs.forEach(function (t) {
+					var active = t === tab;
+					t.classList.toggle('acs-tab-active', active);
+					t.setAttribute('aria-selected', active ? 'true' : 'false');
+				});
+				panels.forEach(function (panel) {
+					panel.hidden = panel.getAttribute('data-acs-panel') !== key;
+				});
+			});
+		});
+
+		panels.forEach(function (panel) {
+			var band = panel.querySelector('[data-acs-band]');
+			var freq = panel.querySelector('[data-acs-freq]');
+
+			band.addEventListener('change', function () {
+				if (band.value !== 'custom') {
+					freq.value = band.value;
+				}
+				render(panel);
+			});
+			freq.addEventListener('input', function () {
+				// Keep the band selector honest when typing a custom frequency.
+				var match = Array.prototype.some.call(band.options, function (opt) {
+					return opt.value !== 'custom' && parseFloat(opt.value) === parseFloat(freq.value);
+				});
+				if (!match) {
+					band.value = 'custom';
+				}
+				render(panel);
+			});
+
+			var vf = panel.querySelector('[data-acs-vf]');
+			if (vf) {
+				vf.addEventListener('input', function () {
+					render(panel);
+				});
+			}
+			panel.querySelectorAll('[data-acs-yagi-type],[data-acs-yagi-count],[data-acs-yagi-dia],[data-acs-vert-len],[data-acs-droop],[data-acs-quad-count],[data-acs-quad-shape],[data-acs-quad-spacing]').forEach(function (el) {
+				el.addEventListener('input', function () { render(panel); });
+				el.addEventListener('change', function () { render(panel); });
+			});
+
+			// Show loop-count clamping in the field itself (on change,
+			// so typing is not interrupted) instead of silently
+			// calculating with a different number.
+			var quadCountEl = panel.querySelector('[data-acs-quad-count]');
+			if (quadCountEl) {
+				quadCountEl.addEventListener('change', function () {
+					var v = parseInt(quadCountEl.value, 10);
+					if (!isFinite(v)) { v = 3; }
+					quadCountEl.value = String(Math.max(2, Math.min(5, v)));
+					render(panel);
+				});
+			}
+
+			render(panel);
+		});
+	}
+
+	document.querySelectorAll('.acs-suite').forEach(initSuite);
+})();
