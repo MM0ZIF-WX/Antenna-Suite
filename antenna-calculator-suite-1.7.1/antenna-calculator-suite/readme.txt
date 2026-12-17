@@ -1,0 +1,111 @@
+=== Antenna Calculator Suite ===
+Author: Marcus Hazel-McGown - MM0ZIF - https://mm0zif.radio
+Tags: amateur radio, antenna, calculator, dipole, vertical, loop, yagi
+Requires at least: 5.8
+Tested up to: 7.2
+Requires PHP: 7.4
+Stable tag: 1.7.1
+License: GPL-2.0-or-later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Tabbed antenna build calculators in one shortcode: dipole / inverted-V, vertical (1/4, 5/8 and 7/8-wave), end-fed half-wave, full-wave loop, off-centre fed dipole, J-pole, collinear, Yagi (standard, long boom and LFA loop-driven), cubic quad (square or delta loops) and Moxon rectangle.
+
+== Description ==
+
+One shortcode, `[antenna_calculator]`, renders a tabbed set of practical wire-antenna calculators:
+
+* **Dipole / Inverted-V** — total wire and each leg.
+* **Vertical (1/4, 5/8, 7/8-wave)** — radiator and radials for a ground-plane, with a 1/4 / 5/8 / 7/8 length selector, radial droop input, pole-needed output, published-typical feedpoint impedance ranges and matching guidance (droop / base coil / L-network warning).
+* **End-Fed Half-Wave** — wire length plus a 0.05-wavelength counterpoise, with the 49:1 unun note.
+* **Full-Wave Loop** — perimeter, square-loop sides and delta-loop sides.
+* **Off-Centre Fed Dipole** — total, long leg and short leg for the classic 4:1-balun multiband wire.
+* **J-Pole** — A/B/C/D/E matching-stub and radiator dimensions with velocity factor.
+* **Yagi** — standard-boom, long-boom (DL6WU-style) and LFA loop-driven designs; reflector, driven element (or closed loop sides DE1/DE2 for LFA) and director lengths with positions from the reflector, boom length, element count, element diameter and diameter correction. LFA guidance covers the ~50 ohm loop feedpoint, choke/Pawsey-stub balun and loop trimming. Starting dimensions — model or measure before committing to metal.
+* **Cubic Quad** — two to five full-wave loops (reflector, driven, directors) on a boom, square or delta shapes; perimeters scaled from the driven loop (reflector +4%, directors −4% tapering), side/base/height lengths, spreader diagonals for square loops, positions and boom length. Spacing selector (close ~0.15λ, standard ~0.20λ, wide ~0.25λ) with feedpoint-impedance guidance per spacing. Starting dimensions — model or measure before committing to metal.
+* **Moxon** — two-element Moxon rectangle from Cebik regression equations: overall width A, driven bend B, end gap C, reflector bend D, overall depth E, and total driven/reflector wire lengths (A+2B / A+2D), with an element-diameter input. Guidance covers the ~50 ohm feedpoint, modelled gain/front-to-back, the critical end gap, and an out-of-range warning when diameter/wavelength leaves the modelled range. Starting dimensions — model or measure before committing to metal.
+* **Collinear (2 x 5/8)** — two 5/8-wave section lengths and overall length; phasing network not included.
+
+Each tab has band presets from 160 m to 70 cm, a custom frequency input, and results in metres and feet/inches that update as you type. Lengths use the practical constants (half-wave 143/f, quarter-wave 71.5/f, loop perimeter 306.3/f) and every tab reminds builders to cut long and trim to resonance in place.
+
+Attributes:
+
+* `tabs="dipole,ocfd"` — show only some antennas, in your order.
+* `default="ocfd"` — tab shown first.
+* `band="40 m"` — preset band selected initially.
+
+== Installation ==
+
+1. Upload the plugin folder to `wp-content/plugins/`, or install the zip via Plugins → Add New.
+2. Activate it.
+3. Add `[antenna_calculator]` to any page.
+
+== Automatic updates ==
+
+The plugin checks the GitHub repository at https://github.com/MM0ZIF-WX/Antenna-Suite for published Releases, with versioned Git tags as a fallback. Versioned tags such as `v1.2.3` or `1.2.3` are supported; the plugin header in a release must report the matching version. WordPress offers an update when the released version is newer than the installed version.
+
+A WordPress-ready zip release asset named `antenna-calculator-suite-1.2.3.zip` (or `antenna-calculator-suite.zip`) is preferred; attach one when available. The release source archive can also be scanned for `antenna-calculator-suite.php`, whether at the package root or inside `antenna-calculator-suite/`. Results are cached briefly; WordPress's **Check again** action forces a fresh check.
+
+Public repositories need no credentials. For a **private repository**, define a read-only GitHub token in `wp-config.php`, never in this repository or in shortcode:
+
+`define( 'ACS_GITHUB_TOKEN', 'your-read-only-token' );`
+
+A fine-grained token needs **Contents: read** and **Metadata: read** for this repository. A classic `repo` token also works but grants broader access; prefer a fine-grained read-only token. The token is sent only to GitHub API checks and downloads belonging to `MM0ZIF-WX/Antenna-Suite`. Alternatively, return a token through the `acs_github_updater_token` filter. The WordPress server must also be allowed to make outbound HTTPS requests.
+
+== Changelog ==
+
+= 1.7.1 =
+* Moxon diagram redrawn to scale (plan view, one shared px-per-metre scale on both axes, so width A against depth E is drawn as built instead of the previous exaggerated-depth schematic) with leader-line dimension labels for A, B, C, D and E, and element labels anchored outward from the close-spaced mains.
+
+= 1.7.0 =
+* Added Moxon tab: two-element Moxon rectangle wire beam using Cebik (W4RNL) regression equations in log10(wire diameter / wavelength). Outputs A (overall width), B (driven bend, each end), C (gap between element ends), D (reflector bend, each end), E (overall depth), plus total driven (A+2B) and reflector (A+2D) wire lengths, with an element-diameter input. Guidance covers the ~50 ohm modelled feedpoint, free-space modelled gain/front-to-back cautions, the critical end gap, and a warning outside the modelled diameter/wavelength range. Ten tabs in total; suite page copy updated to ten designs.
+
+= 1.6.2 =
+* Cubic Quad diagram: boom axis is now inset by the widest loop glyph half-width, so first/last loops are never clipped by the diagram edges (previously the rightmost square loop ran past the viewBox at some counts/spacings).
+* Cubic Quad two-loop boom row now reads "Boom length (reflector to driven)" instead of referring to a director that is not there.
+
+= 1.6.1 =
+* Cubic Quad fixes: reflector/director percentage wording corrected to 4% to match the calculation factors; delta shape now labelled right-isosceles in the selector, blurb and guidance (base = sloping side x sqrt(2), height = base / 2); per-loop perimeter rows added, plus a 70 ohm quarter-wave matching-section length (physical, VF 0.66) at wide spacing; diagram glyphs are now proportional with true cut-length figures above each loop and a not-to-scale caption; two-loop guidance no longer refers to directors; loop-count clamping is now written back into the field on change instead of happening silently.
+* Plugin header link now points at the GitHub repository.
+
+= 1.6.0 =
+* Added Cubic Quad tab: two to five full-wave loops on a boom (reflector, driven, directors), square or delta (right-isosceles) loop shapes, loop count, and spacing selector (close ~0.15 wavelengths for about 50 ohms direct feed, standard ~0.20, wide ~0.25 for gain with matching). Perimeters scale from the driven loop using the suite loop constant (reflector x1.04, directors x0.96 tapering); outputs include side/sloping-side cut lengths, delta base and height, square spreader diagonals, positions from the reflector and boom length, plus spacing-dependent feedpoint guidance. Dynamic diagram draws the loops along the boom with the feed marked on the driven loop. Starting dimensions — model or measure before committing to metal.
+
+= 1.5.0 =
+* Yagi tab: added LFA loop-driven design option. The driven element becomes a closed rectangular loop laid flat along the boom (DE1/DE2 sides joined at the ends, fed at the centre of DE2), with close-spaced first director and director gaps ramping to 0.40 wavelengths. Guidance block covers the ~50 ohm presented feedpoint in optimised designs (no gamma/T match in principle), 1:1 choke or Pawsey-stub balun advice, loop trimming for SWR, and a link to G0KSC free LFA designs. The diagram now draws the joined loop with the feed marked on DE2. Dimensions are LFA-style starting dimensions scaled by wavelength — model or measure before committing to metal.
+
+= 1.4.1 =
+* Yagi diagram now rebuilds from the current element count and positions instead of a static five-element drawing.
+* Collinear 5/8 section length now uses the suite wire constant scaled by velocity factor relative to 0.95, matching the Vertical tab length at the default VF.
+
+= 1.4.0 =
+* Vertical tab (renamed from Quarter-Wave Vertical): radiator length selector (1/4-wave, 5/8-wave, 7/8-wave) and radial droop input (flat, 30°, 45°). Outputs now include radiator length scaled by electrical length, unchanged quarter-wave radials, minimum pole height, published-typical feedpoint impedance ranges (labelled), and matching guidance: droop tuning for 1/4, base-coil starting guide for 5/8, and a measure-first L-network warning for 7/8. Links to the quarter-wave, 5/8-wave and 7/8-wave build articles and the antennas hub.
+
+= 1.3.1 =
+* Added Yagi tab: standard-boom and long-boom (DL6WU-style); reflector, driven element and director lengths with positions measured from the reflector, boom length (metres, feet/inches and wavelengths); boom type, element count (3-15), element diameter (mm) and modest element-diameter correction; new diagram. Lengths are starting dimensions — model or measure before committing to metal.
+* Added `yagi` to the shortcode `tabs` list.
+* Merged the 1.3.1 calculator update onto the master while keeping automatic GitHub release updates, and pointed plugin and author URLs at https://mm0zif.radio; updates still come from GitHub `MM0ZIF-WX/Antenna-Suite`.
+
+= 1.3.0 =
+* Added automatic version checks against published GitHub Releases for `MM0ZIF-WX/Antenna-Suite`, with versioned-tag fallback, release-asset selection, source-package normalization, cached checks, private-repository tokens, and authenticated GitHub downloads.
+* Changed the project URL to the GitHub repository.
+
+= 1.0.0 =
+* Initial release: five tabbed calculators (dipole/inverted-V, quarter-wave vertical, EFHW, full-wave loop, off-centre fed dipole), band presets, live results in metres and feet/inches.
+
+= 1.1.0 =
+* Added J-pole tab (A/B/C/D/E dimensions with velocity factor input, matching the standalone J-pole calculator defaults) and two-section 5/8-wave collinear tab.
+
+= 1.1.1 =
+* Result table values no longer wrap their unit onto a second line.
+
+= 1.1.2 =
+* Results table scrolls within the card on narrow screens instead of overflowing it (Firefox); element names may wrap.
+
+= 1.2.0 =
+* Labelled SVG diagram on every tab, with dimension labels that update live with frequency and velocity factor.
+
+= 1.2.1 =
+* J-pole diagram dimension values sit beside their elements, including D and E.
+
+= 1.2.2 =
+* Quarter-wave vertical diagram marks the feedpoint.
